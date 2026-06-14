@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no"/>
+<meta name="theme-color" content="#0f1117"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Debt Collector"/>
+<title>Debt Collector</title>
+<link rel="manifest" href="manifest.json"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overscroll-behavior:none;}
+body{background:#0f1117;color:#e8e8e8;font-family:'Segoe UI',sans-serif;min-height:100vh;padding-bottom:90px;}
+
+.nav{display:flex;background:#13161f;border-bottom:1px solid #1e2130;position:sticky;top:0;z-index:100;}
+.nav-btn{flex:1;padding:15px 0;font-size:13px;font-weight:600;border:none;background:transparent;color:#555;cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;}
+.nav-btn.active{color:#4f6ef7;border-bottom-color:#4f6ef7;}
+
+.page{display:none;padding:18px 16px;max-width:520px;margin:0 auto;}
+.page.active{display:block;}
+
+.cards{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:22px;}
+.card{background:#1a1d27;border:1px solid #252838;border-radius:12px;padding:13px 12px;}
+.card-label{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:5px;}
+.card-label.red{color:#e05a5a;}.card-label.green{color:#4caf82;}.card-label.yellow{color:#f0b429;}
+.card-value{font-size:15px;font-weight:700;line-height:1.2;}
+.card-value.red{color:#ff7676;}.card-value.green{color:#5dd4a0;}.card-value.yellow{color:#f0b429;}
+
+.sec-title{font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#444;margin-bottom:12px;}
+
+.person-card{background:#1a1d27;border:1px solid #252838;border-radius:12px;padding:14px 16px;margin-bottom:10px;}
+.person-header{display:flex;align-items:center;gap:12px;cursor:pointer;}
+.avatar{width:38px;height:38px;border-radius:50%;background:#1e2540;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#4f6ef7;flex-shrink:0;}
+.person-meta{flex:1;min-width:0;}
+.person-name{font-size:14px;font-weight:600;color:#e8e8e8;}
+.person-sub{font-size:11px;color:#555;margin-top:2px;}
+.person-right{text-align:right;flex-shrink:0;}
+.person-total{font-size:14px;font-weight:700;}
+.person-total.owed{color:#ff7676;}.person-total.clear{color:#5dd4a0;}
+.chevron{color:#333;font-size:11px;margin-left:6px;transition:transform .2s;display:inline-block;}
+.chevron.open{transform:rotate(90deg);}
+
+.loan-rows{margin-top:12px;border-top:1px solid #1e2130;padding-top:10px;display:none;}
+.loan-rows.open{display:block;}
+.loan-row{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid #161820;}
+.loan-row:last-child{border-bottom:none;}
+.loan-info{flex:1;min-width:0;}
+.loan-amount.unpaid{color:#e8e8e8;font-size:13px;font-weight:600;}
+.loan-amount.paid-s{color:#444;text-decoration:line-through;font-size:13px;font-weight:600;}
+.loan-note{font-size:11px;color:#555;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.loan-date{font-size:10px;color:#333;margin-top:1px;}
+.paid-btn{padding:6px 13px;border-radius:20px;border:1px solid #4caf82;background:transparent;color:#5dd4a0;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap;flex-shrink:0;}
+.paid-btn.is-paid{border-color:#333;color:#444;background:#161820;}
+.del-btn{background:none;border:none;color:#2a2f45;font-size:14px;cursor:pointer;padding:4px;flex-shrink:0;}
+.del-btn:hover{color:#e05a5a;}
+
+.empty{text-align:center;padding:40px 0;color:#444;}
+.empty .icon{font-size:32px;margin-bottom:8px;}
+.empty p{font-size:13px;line-height:1.7;}
+
+.fab{position:fixed;bottom:26px;right:20px;width:56px;height:56px;background:#4f6ef7;border:none;border-radius:50%;color:#fff;font-size:28px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 22px rgba(79,110,247,.5);z-index:200;transition:transform .15s;}
+.fab:active{transform:scale(0.93);}
+
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:300;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s;}
+.modal-overlay.open{opacity:1;pointer-events:all;}
+.modal{background:#1a1d27;border-radius:20px 20px 0 0;padding:24px 20px 40px;width:100%;max-width:520px;transform:translateY(40px);transition:transform .25s;}
+.modal-overlay.open .modal{transform:translateY(0);}
+.modal h3{font-size:16px;font-weight:700;margin-bottom:16px;color:#fff;}
+.modal input{width:100%;padding:12px 14px;background:#0f1117;border:1px solid #252838;border-radius:10px;color:#e8e8e8;font-size:15px;outline:none;margin-bottom:14px;}
+.modal-btns{display:flex;gap:10px;}
+.mbtn{flex:1;padding:12px;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;border:none;}
+.mbtn-cancel{background:#1e2130;color:#888;}
+.mbtn-confirm{background:#4f6ef7;color:#fff;}
+
+.lend-form{background:#1a1d27;border:1px solid #252838;border-radius:14px;padding:18px;margin-bottom:22px;}
+.lend-form select{width:100%;padding:12px 14px;background:#0f1117;border:1px solid #252838;border-radius:10px;color:#e8e8e8;font-size:14px;outline:none;margin-bottom:12px;appearance:none;}
+.lend-form select option{background:#1a1d27;}
+.amount-row{display:flex;align-items:center;gap:8px;margin-bottom:12px;}
+.amount-row input{flex:1;padding:12px 14px;background:#0f1117;border:1px solid #252838;border-radius:10px;color:#e8e8e8;font-size:16px;font-weight:600;outline:none;}
+.plus5k{padding:12px 14px;background:#1e2540;border:1px solid #2e3a60;border-radius:10px;color:#7b96ff;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;flex-shrink:0;}
+.plus5k:active{background:#252d50;}
+.lend-form input[type=text]{width:100%;padding:12px 14px;background:#0f1117;border:1px solid #252838;border-radius:10px;color:#e8e8e8;font-size:14px;outline:none;margin-bottom:12px;}
+.btn-record{width:100%;padding:14px;background:#4f6ef7;color:#fff;border:none;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;}
+.btn-record:active{opacity:.85;}
+
+.history-item{background:#1a1d27;border:1px solid #252838;border-radius:12px;padding:13px 15px;margin-bottom:9px;display:flex;align-items:center;gap:10px;}
+.history-item.paid-item{opacity:.5;}
+.h-info{flex:1;min-width:0;}
+.h-name{font-size:13px;font-weight:600;color:#e8e8e8;}
+.h-name.paid-s{color:#444;text-decoration:line-through;}
+.h-meta{font-size:11px;color:#555;margin-top:2px;}
+.h-amount{font-size:13px;font-weight:700;flex-shrink:0;}
+.h-amount.unpaid{color:#ff7676;}.h-amount.paid-s{color:#5dd4a0;}
+
+.filters{display:flex;gap:7px;margin-bottom:14px;}
+.filter-btn{padding:6px 14px;border-radius:20px;border:1px solid #252838;background:transparent;color:#666;font-size:12px;font-weight:600;cursor:pointer;}
+.filter-btn.active{background:#4f6ef7;border-color:#4f6ef7;color:#fff;}
+
+/* Install banner */
+.install-banner{background:#1e2540;border:1px solid #2e3a60;border-radius:12px;padding:14px 16px;margin-bottom:18px;display:flex;align-items:center;gap:12px;}
+.install-banner p{flex:1;font-size:12px;color:#aaa;line-height:1.5;}
+.install-banner strong{color:#7b96ff;}
+.ibtn{padding:8px 14px;background:#4f6ef7;color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;}
+
+.toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:#252838;color:#e8e8e8;padding:10px 20px;border-radius:20px;font-size:13px;font-weight:500;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;z-index:999;}
+.toast.show{opacity:1;}
+</style>
+</head>
+<body>
+
+<div class="nav">
+  <button class="nav-btn active" onclick="goPage('dashboard')">📊 Dashboard</button>
+  <button class="nav-btn" onclick="goPage('lend')">💸 Lend</button>
+</div>
+
+<!-- DASHBOARD -->
+<div class="page active" id="page-dashboard">
+  <div style="margin:4px 0 16px;">
+    <h2 style="font-size:19px;font-weight:700;color:#fff;">💰 Debt Collector</h2>
+    <p style="font-size:12px;color:#444;margin-top:3px;">Myanmar Kyat · Auto-saved</p>
+  </div>
+
+  <div id="installBanner" class="install-banner" style="display:none;">
+    <p>📲 <strong>Install as App</strong><br>Tap below then "Add to Home Screen" for fullscreen app.</p>
+    <button class="ibtn" id="installBtn" onclick="triggerInstall()">Install</button>
+  </div>
+
+  <div class="cards">
+    <div class="card"><div class="card-label red">Owed</div><div class="card-value red" id="d-owed">0 Ks</div></div>
+    <div class="card"><div class="card-label green">Collected</div><div class="card-value green" id="d-collected">0 Ks</div></div>
+    <div class="card"><div class="card-label yellow">Borrowers</div><div class="card-value yellow" id="d-borrowers">0</div></div>
+  </div>
+
+  <div class="sec-title">All Borrowers</div>
+  <div id="dash-people"></div>
+</div>
+
+<!-- LEND -->
+<div class="page" id="page-lend">
+  <div class="lend-form">
+    <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#444;margin-bottom:14px;">Record a Loan</div>
+    <select id="lendPerson"><option value="">— Select person —</option></select>
+    <div class="amount-row">
+      <input type="number" id="lendAmount" placeholder="Amount (Ks)" min="0" inputmode="numeric"/>
+      <button class="plus5k" onclick="add5k()">+5,000</button>
+    </div>
+    <input type="text" id="lendNote" placeholder="Note (optional)"/>
+    <button class="btn-record" onclick="recordLoan()">Record Loan</button>
+  </div>
+  <div class="filters">
+    <button class="filter-btn active" onclick="setFilter('all',this)">All</button>
+    <button class="filter-btn" onclick="setFilter('unpaid',this)">Unpaid</button>
+    <button class="filter-btn" onclick="setFilter('paid',this)">Paid</button>
+  </div>
+  <div class="sec-title">Loan History</div>
+  <div id="loan-list"></div>
+</div>
+
+<button class="fab" onclick="openModal()">+</button>
+
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal">
+    <h3>➕ Add New Person</h3>
+    <input type="text" id="modalName" placeholder="Full name" autocomplete="off"/>
+    <div class="modal-btns">
+      <button class="mbtn mbtn-cancel" onclick="closeModalDirect()">Cancel</button>
+      <button class="mbtn mbtn-confirm" onclick="addPerson()">Add</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── STATE ──
+let state = JSON.parse(localStorage.getItem('dc3') || '{"people":[],"loans":[]}');
+let loanFilter = 'all';
+let expandedId = null;
+let deferredPrompt = null;
+
+function save(){ localStorage.setItem('dc3', JSON.stringify(state)); }
+function fmt(n){ return Number(n||0).toLocaleString('en-US') + ' Ks'; }
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+// ── PWA INSTALL ──
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('installBanner').style.display = 'flex';
+});
+window.addEventListener('appinstalled', () => {
+  document.getElementById('installBanner').style.display = 'none';
+  toast('✅ App installed!');
+});
+function triggerInstall(){
+  if(deferredPrompt){
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(()=>{ deferredPrompt=null; });
+  }
+}
+
+// ── NAV ──
+function goPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  document.querySelectorAll('.nav-btn')[id==='dashboard'?0:1].classList.add('active');
+  renderAll();
+}
+
+// ── MODAL ──
+function openModal(){
+  document.getElementById('modalOverlay').classList.add('open');
+  setTimeout(()=>document.getElementById('modalName').focus(),300);
+}
+function closeModal(e){ if(e.target===document.getElementById('modalOverlay')) closeModalDirect(); }
+function closeModalDirect(){
+  document.getElementById('modalOverlay').classList.remove('open');
+  document.getElementById('modalName').value='';
+}
+
+// ── PEOPLE ──
+function addPerson(){
+  const name=document.getElementById('modalName').value.trim();
+  if(!name){ toast('⚠️ Enter a name'); return; }
+  if(state.people.find(p=>p.name.toLowerCase()===name.toLowerCase())){ toast('⚠️ Name already exists'); return; }
+  state.people.push({id:Date.now(),name});
+  save(); closeModalDirect(); renderAll();
+  toast('✅ '+name+' added');
+}
+
+function deletePerson(id){
+  if(!confirm('Remove this person and all their loans?')) return;
+  state.people=state.people.filter(p=>p.id!==id);
+  state.loans=state.loans.filter(l=>l.personId!==id);
+  if(expandedId===id) expandedId=null;
+  save(); renderAll(); toast('🗑 Removed');
+}
+
+function toggleExpand(id){
+  expandedId = expandedId===id ? null : id;
+  renderDashboard();
+}
+
+// ── LOANS ──
+function add5k(){
+  const inp=document.getElementById('lendAmount');
+  inp.value=(parseFloat(inp.value)||0)+5000;
+}
+function recordLoan(){
+  const personId=parseInt(document.getElementById('lendPerson').value);
+  const amount=parseFloat(document.getElementById('lendAmount').value);
+  const note=document.getElementById('lendNote').value.trim();
+  if(!personId){ toast('⚠️ Select a person'); return; }
+  if(!amount||amount<=0){ toast('⚠️ Enter an amount'); return; }
+  state.loans.unshift({id:Date.now(),personId,amount,note,paid:false,date:new Date().toLocaleDateString('en-GB')});
+  save();
+  document.getElementById('lendAmount').value='';
+  document.getElementById('lendNote').value='';
+  const name=state.people.find(p=>p.id===personId)?.name||'';
+  toast('✅ Recorded for '+name);
+  renderAll();
+}
+function markPaid(id){
+  state.loans=state.loans.map(l=>l.id===id?{...l,paid:!l.paid}:l);
+  save(); renderAll();
+}
+function deleteLoan(id){
+  state.loans=state.loans.filter(l=>l.id!==id);
+  save(); renderAll(); toast('🗑 Deleted');
+}
+function setFilter(f,btn){
+  loanFilter=f;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderLendPage();
+}
+
+// ── RENDER DASHBOARD ──
+function renderDashboard(){
+  const totalOwed=state.loans.filter(l=>!l.paid).reduce((s,l)=>s+l.amount,0);
+  const totalCollected=state.loans.filter(l=>l.paid).reduce((s,l)=>s+l.amount,0);
+  const activeBorrowers=new Set(state.loans.filter(l=>!l.paid).map(l=>l.personId)).size;
+  document.getElementById('d-owed').textContent=fmt(totalOwed);
+  document.getElementById('d-collected').textContent=fmt(totalCollected);
+  document.getElementById('d-borrowers').textContent=activeBorrowers;
+
+  const el=document.getElementById('dash-people');
+  if(!state.people.length){
+    el.innerHTML='<div class="empty"><div class="icon">👤</div><p>No people yet.<br>Tap <strong style="color:#4f6ef7">+</strong> to add someone.</p></div>';
+    return;
+  }
+  el.innerHTML=state.people.map(p=>{
+    const loans=state.loans.filter(l=>l.personId===p.id);
+    const owed=loans.filter(l=>!l.paid).reduce((s,l)=>s+l.amount,0);
+    const collected=loans.filter(l=>l.paid).reduce((s,l)=>s+l.amount,0);
+    const initials=p.name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+    const open=expandedId===p.id;
+    const loanRows=loans.length?loans.map(l=>`
+      <div class="loan-row">
+        <div class="loan-info">
+          <div class="loan-amount ${l.paid?'paid-s':'unpaid'}">${fmt(l.amount)}</div>
+          ${l.note?`<div class="loan-note">${esc(l.note)}</div>`:''}
+          <div class="loan-date">${l.date}</div>
+        </div>
+        <button class="paid-btn ${l.paid?'is-paid':''}" onclick="event.stopPropagation();markPaid(${l.id})">${l.paid?'✓ Paid':'Mark Paid'}</button>
+        <button class="del-btn" onclick="event.stopPropagation();deleteLoan(${l.id})">✕</button>
+      </div>`).join('')
+    :'<p style="font-size:12px;color:#444;text-align:center;padding:6px 0;">No loans yet</p>';
+    return`<div class="person-card">
+      <div class="person-header" onclick="toggleExpand(${p.id})">
+        <div class="avatar">${esc(initials)}</div>
+        <div class="person-meta">
+          <div class="person-name">${esc(p.name)}</div>
+          <div class="person-sub">${loans.length} loan${loans.length!==1?'s':''} · Paid: ${fmt(collected)}</div>
+        </div>
+        <div class="person-right">
+          <div class="person-total ${owed>0?'owed':'clear'}">${owed>0?fmt(owed):'Clear ✓'}</div>
+        </div>
+        <span class="chevron ${open?'open':''}">▶</span>
+      </div>
+      <div class="loan-rows ${open?'open':''}">
+        ${loanRows}
+        <button onclick="event.stopPropagation();deletePerson(${p.id})" style="margin-top:10px;width:100%;padding:9px;background:#1e1010;border:1px solid #3a1515;color:#e05a5a;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;">Remove ${esc(p.name)}</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── RENDER LEND ──
+function renderLendPage(){
+  const sel=document.getElementById('lendPerson');
+  const cur=sel.value;
+  sel.innerHTML='<option value="">— Select person —</option>';
+  state.people.forEach(p=>{
+    const o=document.createElement('option');
+    o.value=p.id; o.textContent=p.name;
+    if(p.id==cur) o.selected=true;
+    sel.appendChild(o);
+  });
+  const el=document.getElementById('loan-list');
+  let loans=[...state.loans];
+  if(loanFilter==='unpaid') loans=loans.filter(l=>!l.paid);
+  if(loanFilter==='paid')   loans=loans.filter(l=>l.paid);
+  if(!loans.length){
+    el.innerHTML='<div class="empty"><div class="icon">📋</div><p>No loans here yet.</p></div>'; return;
+  }
+  el.innerHTML=loans.map(l=>{
+    const p=state.people.find(p=>p.id===l.personId);
+    return`<div class="history-item ${l.paid?'paid-item':''}">
+      <div class="h-info">
+        <div class="h-name ${l.paid?'paid-s':''}">${p?esc(p.name):'Unknown'}</div>
+        <div class="h-meta">${l.date}${l.note?' · '+esc(l.note):''}</div>
+      </div>
+      <span class="h-amount ${l.paid?'paid-s':'unpaid'}">${fmt(l.amount)}</span>
+      <button class="paid-btn ${l.paid?'is-paid':''}" onclick="markPaid(${l.id})" style="margin-left:6px;">${l.paid?'✓ Paid':'Mark Paid'}</button>
+      <button class="del-btn" onclick="deleteLoan(${l.id})">✕</button>
+    </div>`;
+  }).join('');
+}
+
+function renderAll(){ renderDashboard(); renderLendPage(); }
+
+document.getElementById('modalName').addEventListener('keydown',e=>{ if(e.key==='Enter') addPerson(); });
+
+// ── SERVICE WORKER (inline) ──
+if('serviceWorker' in navigator){
+  const swCode = `
+const CACHE='dc-v1';
+const FILES=['./'];
+self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES))));
+self.addEventListener('fetch',e=>e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).catch(()=>caches.match('./'))))); `;
+  const blob=new Blob([swCode],{type:'application/javascript'});
+  const swUrl=URL.createObjectURL(blob);
+  navigator.serviceWorker.register(swUrl).catch(()=>{});
+}
+
+renderAll();
+</script>
+</body>
+</html>
